@@ -801,6 +801,8 @@ static void flipScreenSingleBuffering()
 	owl_flush_packet();
 	//gsKit_set_finish(gsGlobal);
 	sync_screen(gsGlobal);
+
+	gsGlobal->FirstFrame = GS_SETTING_OFF;
 	//gsKit_queue_exec(gsGlobal);
 
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
@@ -816,6 +818,8 @@ static void flipScreenSingleBufferingPerf()
 
 	//gsKit_set_finish(gsGlobal);
 	sync_screen(gsGlobal);
+
+	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
 	//gsKit_queue_exec(gsGlobal);
 
@@ -890,6 +894,8 @@ static void flipScreenSingleBufferingNoVSync()
 
 	owl_flush_packet();
 
+	gsGlobal->FirstFrame = GS_SETTING_OFF;
+
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
 
 	dmaKit_wait(DMA_CHANNEL_GIF, 0);
@@ -901,6 +907,8 @@ static void flipScreenSingleBufferingPerfNoVSync()
 {
 	//gsKit_queue_exec(gsGlobal);
 	owl_flush_packet();
+
+	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
 
