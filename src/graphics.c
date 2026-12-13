@@ -798,6 +798,7 @@ inline void processFrameCounter()
 
 static void flipScreenSingleBuffering()
 {
+	setactive(gsGlobal);
 	owl_flush_packet();
 	//gsKit_set_finish(gsGlobal);
 	sync_screen(gsGlobal);
@@ -814,6 +815,7 @@ static void flipScreenSingleBuffering()
 
 static void flipScreenSingleBufferingPerf()
 {
+	setactive(gsGlobal);
 	owl_flush_packet();
 
 	//gsKit_set_finish(gsGlobal);
@@ -890,6 +892,7 @@ static void flipScreenDoubleBufferingPerf()
 
 static void flipScreenSingleBufferingNoVSync()
 {
+	setactive(gsGlobal);
 	//gsKit_queue_exec(gsGlobal);
 
 	owl_flush_packet();
@@ -905,6 +908,7 @@ static void flipScreenSingleBufferingNoVSync()
 
 static void flipScreenSingleBufferingPerfNoVSync()
 {
+	setactive(gsGlobal);
 	//gsKit_queue_exec(gsGlobal);
 	owl_flush_packet();
 
@@ -1452,6 +1456,8 @@ void setup_buffer_textures() {
 
 	if (gsGlobal->DoubleBuffering) {
 		texture_manager_lock_and_bind(gsGlobal, &display_buffer, false);
+	} else {
+		display_buffer.Vram = draw_buffer.Vram;
 	}
 
    	depth_buffer.Width = gsGlobal->Width;
