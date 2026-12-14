@@ -713,6 +713,9 @@ static const char *diag_phase = "BOOT";
 
 #define DIAG(...) do { printf("[DIAG] " __VA_ARGS__); fflush(stdout); } while (0)
 
+/* DIAGNOSTIC ONLY - DO NOT SHIP: iteration cap for the FINISH poll in Build B. */
+#define DIAG_POLL_ITER_LIMIT 10000000UL
+
 static void diag_state(const char *tag)
 {
 	owl_controller *oc = owl_get_controller();
@@ -732,7 +735,24 @@ static void diag_state(const char *tag)
 /* Copy of sync_screen_flip, but without the 'flip' */
 static void sync_screen(GSCONTEXT *gsGlobal)
 {
-   if (!gsGlobal->FirstFrame) WaitSema(vsync_sema_id);
+   /* DIAGNOSTIC ONLY - DO NOT SHIP: bounded PollSema wait replacing WaitSema (Build B). */
+   if (!gsGlobal->FirstFrame) {
+      clock_t diag_t0 = clock();
+      unsigned long diag_it2 = 0;
+      int diag_pr = -1;
+      while ((diag_pr = PollSema(vsync_sema_id)) < 0) {
+         diag_it2++;
+         if ((diag_it2 & 1023UL) == 0UL) {
+            if (((double)(clock() - diag_t0) / (double)CLOCKS_PER_SEC) * 1000.0 > 200.0) {
+               diag_timed_out = 1;
+               DIAG("F06 SYNC-TIMEOUT it=%lu pr=%d CSR=%08lx VSF=%d IMR=%04x FF=%d sw=%d since=%d seq=%d\n",
+                    diag_it2, diag_pr, *GS_CSR, (int)((*GS_CSR >> 3) & 1UL), (int)GsGetIMR(),
+                    gsGlobal->FirstFrame, diag_sw_count, diag_flip_since_sw, diag_flip_seq);
+               break;
+            }
+         }
+      }
+   }
    while (PollSema(vsync_sema_id) >= 0)
    	;
 }
@@ -887,8 +907,27 @@ static void flipScreenDoubleBuffering()
 
 	if (!gsGlobal->FirstFrame) {
 		if (diag_trace_now) diag_state("F09 POLL-IN");
-		while(!(GS_CSR_FINISH));
-		if (diag_trace_now) diag_state("F10 POLL-OUT");
+		/* DIAGNOSTIC ONLY - DO NOT SHIP: bounded FINISH poll (Build B). */
+		{
+			unsigned long diag_it = 0;
+			int diag_to = 0;
+			while(!(GS_CSR_FINISH)) {
+				if (++diag_it >= DIAG_POLL_ITER_LIMIT) {
+					diag_timed_out = 1;
+					diag_to = 1;
+					DIAG("F09 POLL-TIMEOUT it=%lu CSR=%08lx FIN=%d VSF=%d IMR=%04x FF=%d AB=%d SB0=%d SB1=%d oc.alloc=%d sw=%d since=%d seq=%d\n",
+						diag_it, *GS_CSR, (GS_CSR_FINISH) ? 1 : 0, (int)((*GS_CSR >> 3) & 1UL), (int)GsGetIMR(),
+						gsGlobal->FirstFrame, gsGlobal->ActiveBuffer,
+						(int)gsGlobal->ScreenBuffer[0], (int)gsGlobal->ScreenBuffer[1],
+						(int)owl_get_controller()->alloc, diag_sw_count, diag_flip_since_sw, diag_flip_seq);
+					break;
+				}
+			}
+			if (diag_trace_now && !diag_to) {
+				diag_state("F10 POLL-OUT");
+				DIAG("F10 POLL-OUT it=%lu\n", diag_it);
+			}
+		}
 	} else if (diag_trace_now) {
 		diag_state("F09 POLL-SKIP");
 	}
