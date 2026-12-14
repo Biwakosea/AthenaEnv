@@ -940,6 +940,8 @@ static void flipScreenDoubleBufferingNoVSync()
 
 	GS_SETREG_CSR_FINISH(1);
 
+	gsGlobal->FirstFrame = GS_SETTING_OFF;
+
 	flip_screen(gsGlobal);
 	//gsKit_queue_exec(gsGlobal);
 
