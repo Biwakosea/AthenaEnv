@@ -1229,6 +1229,7 @@ void init_screen(GSCONTEXT *gsGlobal)
 		GS_SET_SMODE2(1, 1, 0);
 
 	gsGlobal->FirstFrame = GS_SETTING_ON;
+	gsGlobal->ActiveBuffer = 1;
 
 	DIntr(); // disable interrupts
 
@@ -1245,7 +1246,7 @@ void init_screen(GSCONTEXT *gsGlobal)
 			0,			// Upper Left X in Buffer
 			0);
 
-	GS_SET_DISPFB2(	0,			// Frame Buffer Base Pointer (Address/2048)
+	GS_SET_DISPFB2(	gsGlobal->ScreenBuffer[1] / 8192,			// Frame Buffer Base Pointer (Address/2048)
 			gsGlobal->Width / 64,	// Buffer Width (Address/64)
 			gsGlobal->PSM,		// Pixel Storage Format
 			0,			// Upper Left X in Buffer
@@ -1521,6 +1522,13 @@ void setVideoMode(s16 mode, int width, int height, int psm, s16 interlace, s16 f
 	switchFlipScreenFunction();
 	
 	set_display_offset(gsGlobal, -0.5f, -0.5f);
+
+	GsPutIMR(GsGetIMR() & ~0x0800);
+
+	for (int i = 0; i < 2; i++) {
+    	clearScreen(BLACK_RGBAQ);
+		flipScreen();
+	}
 }
  
 void init_graphics() {
