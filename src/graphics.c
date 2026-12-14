@@ -576,7 +576,7 @@ uint64_t get_register(int reg_id) {
 }
 
 void page_clear(Color color) {
-	const uint32_t page_count = gsGlobal->Width * (gsGlobal->Height) / 2048;
+	const uint32_t page_count = ((gsGlobal->Width + 63) / 64) * ((gsGlobal->Height + 31) / 32);
 
 	owl_packet *packet = owl_query_packet(CHANNEL_VIF1, 11+page_count);
 
