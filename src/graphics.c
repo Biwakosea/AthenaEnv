@@ -703,6 +703,32 @@ void setactive(GSCONTEXT *gsGlobal)
 	owl_add_tag(packet, GS_FRAME_1, gs_reg_cache[GS_CACHE_FRAME]);
 }
 
+/* DIAGNOSTIC ONLY - DO NOT SHIP: flip/setVideoMode trace markers (Build A). */
+static int diag_sw_count = 0;
+static int diag_flip_seq = 0;
+static int diag_flip_since_sw = 0;
+static int diag_trace_now = 0;
+static int diag_timed_out = 0;
+static const char *diag_phase = "BOOT";
+
+#define DIAG(...) do { printf("[DIAG] " __VA_ARGS__); fflush(stdout); } while (0)
+
+static void diag_state(const char *tag)
+{
+	owl_controller *oc = owl_get_controller();
+	unsigned long csr = GS_CSR;
+	int imr = (int)GsGetIMR();
+
+	DIAG("%s ph=%s sw=%d seq=%d since=%d TO=%d FF=%d AB=%d DB=%d PC=%d Mode=%d %dx%d CSR=%08lx FIN=%d VSF=%d IMR=%04x VSmsk=%d oc.ch=%d oc.alloc=%d oc.ctx=%d flip=%p\n",
+		tag, diag_phase, diag_sw_count, diag_flip_seq, diag_flip_since_sw, diag_timed_out,
+		gsGlobal->FirstFrame, gsGlobal->ActiveBuffer, gsGlobal->DoubleBuffering, gsGlobal->PrimContext,
+		gsGlobal->Mode, gsGlobal->Width, gsGlobal->Height,
+		csr, (GS_CSR_FINISH) ? 1 : 0, (int)((csr >> 3) & 1UL),
+		imr, (imr & 0x0800) ? 1 : 0,
+		(int)oc->channel, (int)oc->alloc, oc->context ? 1 : 0,
+		(void *)flipScreen);
+}
+
 /* Copy of sync_screen_flip, but without the 'flip' */
 static void sync_screen(GSCONTEXT *gsGlobal)
 {
@@ -835,29 +861,49 @@ static void flipScreenSingleBufferingPerf()
 }
 
 static void flipScreenDoubleBuffering()
-{	
+{
+	diag_flip_seq++;
+	diag_flip_since_sw++;
+	diag_trace_now = (diag_sw_count == 0) ? (diag_flip_seq <= 3) : (diag_flip_since_sw <= 4);
+
+	if (diag_trace_now) diag_state("F00 FLIP-IN");
 	dmaKit_wait(DMA_CHANNEL_GIF, 0);
+	if (diag_trace_now) diag_state("F01 GIFWAIT-OUT");
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
+	if (diag_trace_now) diag_state("F02 VIFWAIT-OUT");
 
 	owl_flush_packet();
+	if (diag_trace_now) diag_state("F03 FLUSH1-OUT");
 
 	set_finish();
+	if (diag_trace_now) diag_state("F04 SETFINISH-OUT");
 
 	owl_flush_packet();
+	if (diag_trace_now) diag_state("F05 FINISH-SENT");
 
+	if (diag_trace_now) diag_state("F06 SYNC-IN");
 	sync_screen(gsGlobal);
+	if (diag_trace_now) diag_state("F08 SYNC-OUT");
 
-	if(!gsGlobal->FirstFrame)
+	if (!gsGlobal->FirstFrame) {
+		if (diag_trace_now) diag_state("F09 POLL-IN");
 		while(!(GS_CSR_FINISH));
+		if (diag_trace_now) diag_state("F10 POLL-OUT");
+	} else if (diag_trace_now) {
+		diag_state("F09 POLL-SKIP");
+	}
 
 	GS_SETREG_CSR_FINISH(1);
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
+	if (diag_trace_now) diag_state("F11 CSRCLR+FFOFF");
 
 	flip_screen(gsGlobal);
+	if (diag_trace_now) diag_state("F12 FLIPSCREEN-OUT");
 	//gsKit_queue_exec(gsGlobal);
-	
+
 	texture_manager_nextFrame(gsGlobal);
+	if (diag_trace_now) diag_state("F13 FLIP-OUT");
 }
 
 static void flipScreenDoubleBufferingPerf()
@@ -1208,6 +1254,8 @@ void init_screen(GSCONTEXT *gsGlobal)
 	u64	*p_store;
 	int	size = 18;
 
+	diag_state("I00 INITSCREEN-IN");
+
 	if((gsGlobal->Dithering == GS_SETTING_ON) &&
 	   ((gsGlobal->PSM == GS_PSM_CT16) || (gsGlobal->PSM == GS_PSM_CT16S)))
 		size++;
@@ -1222,6 +1270,8 @@ void init_screen(GSCONTEXT *gsGlobal)
 
     GsPutIMR(0x00007F00); // Masks all interrupts
 
+	diag_state("I01 RESET-OUT");
+
 	SetGsCrt(gsGlobal->Interlace, gsGlobal->Mode, gsGlobal->Field);
 
 	// Fix 1080i frame mode
@@ -1229,6 +1279,8 @@ void init_screen(GSCONTEXT *gsGlobal)
 		GS_SET_SMODE2(1, 1, 0);
 
 	gsGlobal->FirstFrame = GS_SETTING_ON;
+
+	diag_state("I02 CRT-OUT");
 
 	DIntr(); // disable interrupts
 
@@ -1270,6 +1322,9 @@ void init_screen(GSCONTEXT *gsGlobal)
 	GS_SET_BGCOLOR(0, 0, 0);
 
     EIntr(); //enable interrupts
+
+	diag_state("I03 DISP-OUT");
+	DIAG("I03 SB0=%d SB1=%d\n", (int)gsGlobal->ScreenBuffer[0], (int)gsGlobal->ScreenBuffer[1]);
 
 	owl_packet *packet = owl_query_packet(CHANNEL_GIF, size+2);
 
@@ -1348,7 +1403,9 @@ void init_screen(GSCONTEXT *gsGlobal)
 		owl_add_tag(packet, GS_DTHE, 1);
 	}
 
+	diag_state("I04 INITFLUSH-IN");
 	owl_flush_packet();
+	diag_state("I05 INITSCREEN-OUT");
 
 }
 
@@ -1484,6 +1541,13 @@ void setup_buffer_textures() {
 }
 
 void setVideoMode(s16 mode, int width, int height, int psm, s16 interlace, s16 field, bool zbuffering, int psmz, bool double_buffering, uint8_t pass_count) {
+	diag_sw_count++;
+	diag_flip_since_sw = 0;
+	diag_phase = "SETMODE";
+	DIAG("S00 SVMODE-IN args mode=%d w=%d h=%d psm=0x%x interlace=%d field=%d zbuf=%d psmz=0x%x double=%d pass=%d\n",
+		mode, width, height, psm, interlace, field, zbuffering ? 1 : 0, psmz, double_buffering ? 1 : 0, pass_count);
+	diag_state("S00 SVMODE-IN");
+
 	gsGlobal->Mode = mode;
 	gsGlobal->Width = width;
 	if ((interlace == GS_INTERLACED) && (field == GS_FRAME))
@@ -1505,10 +1569,17 @@ void setVideoMode(s16 mode, int width, int height, int psm, s16 interlace, s16 f
 		gsGlobal->Width, gsGlobal->Height);
 
 	texture_manager_init(gsGlobal);
+	diag_state("S01 TXMANAGER-OUT");
 
 	setup_buffer_textures();
+	diag_state("S02 BUFFERS-OUT");
+	DIAG("S02 SB0=%d SB1=%d ZBuf=%d drawVram=%d dispVram=%d depthVram=%d\n",
+		(int)gsGlobal->ScreenBuffer[0], (int)gsGlobal->ScreenBuffer[1], (int)gsGlobal->ZBuffer,
+		(int)draw_buffer.Vram, (int)display_buffer.Vram, (int)depth_buffer.Vram);
 
+	diag_state("S03 INIT-IN");
 	init_screen(gsGlobal);
+	diag_state("S04 INIT-OUT");
 
 	cur_screen_buffer[DRAW_BUFFER] = &draw_buffer;
 	cur_screen_buffer[DISPLAY_BUFFER] = &display_buffer;
@@ -1518,9 +1589,12 @@ void setVideoMode(s16 mode, int width, int height, int psm, s16 interlace, s16 f
 	main_screen_buffer[DISPLAY_BUFFER] = &display_buffer;
 	main_screen_buffer[DEPTH_BUFFER] = &depth_buffer;
 
+	diag_state("S05 SWITCH-IN");
 	switchFlipScreenFunction();
-	
+	diag_state("S06 SWITCH-OUT");
+
 	set_display_offset(gsGlobal, -0.5f, -0.5f);
+	diag_state("S07 SVMODE-DONE");
 }
  
 void init_graphics() {
