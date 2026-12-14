@@ -940,6 +940,8 @@ static void flipScreenDoubleBufferingNoVSync()
 
 	GS_SETREG_CSR_FINISH(1);
 
+	gsGlobal->FirstFrame = GS_SETTING_OFF;
+
 	flip_screen(gsGlobal);
 	//gsKit_queue_exec(gsGlobal);
 
@@ -1168,7 +1170,9 @@ static void set_buffer_attributes(GSCONTEXT *gsGlobal)
 	}
 
 	gsGlobal->MagH = (gsGlobal->DW / gsGlobal->Width) - 1; // gsGlobal->DW should be a multiple of the screen width
+	if (gsGlobal->MagH < 0) gsGlobal->MagH = 0;
 	gsGlobal->MagV = (gsGlobal->DH / gsGlobal->Height) - 1; // gsGlobal->DH should be a multiple of the screen height
+	if (gsGlobal->MagV < 0) gsGlobal->MagV = 0;
 
 	// For other video modes, other than NTSC and PAL: if this model supports the GetGsDxDy syscall, get the board-specific offsets.
 	if(gsGlobal->Mode != GS_MODE_NTSC && gsGlobal->Mode != GS_MODE_PAL)
@@ -1195,7 +1199,7 @@ static void set_buffer_attributes(GSCONTEXT *gsGlobal)
 	gsGlobal->DW = (gsGlobal->MagH + 1) * gsGlobal->Width;
 	gsGlobal->DH = (gsGlobal->MagV + 1) * gsGlobal->Height;
 
-	if ((gsGlobal->Interlace == GS_INTERLACED) && (gsGlobal->Field == GS_FRAME)) {
+	if ((gsGlobal->Interlace == GS_INTERLACED) && (gsGlobal->Field == GS_FRAME) && (gsGlobal->MagV > 0)) {
 		gsGlobal->MagV--;
 	}
 }
