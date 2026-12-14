@@ -847,10 +847,19 @@ static void flipScreenDoubleBuffering()
 
 	sync_screen(gsGlobal);
 
-	if(!gsGlobal->FirstFrame)
-		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+	if (!gsGlobal->FirstFrame) {
+		int ath_poll_it = 0;
+		int ath_timed_out = 0;
+		while (!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000) { ath_timed_out = 1; break; }
+		}
+		if (ath_timed_out) {
+			printf("[ATHENA] FINISH-TIMEOUT escaped variant=flipScreenDoubleBuffering CSR=%08lx it=%d\n", *GS_CSR, ath_poll_it);
+			fflush(stdout);
+		} else {
+			GS_SETREG_CSR_FINISH(1);
+		}
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
@@ -873,10 +882,19 @@ static void flipScreenDoubleBufferingPerf()
 
 	owl_flush_packet();
 
-	if(!gsGlobal->FirstFrame)
-		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+	if (!gsGlobal->FirstFrame) {
+		int ath_poll_it = 0;
+		int ath_timed_out = 0;
+		while (!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000) { ath_timed_out = 1; break; }
+		}
+		if (ath_timed_out) {
+			printf("[ATHENA] FINISH-TIMEOUT escaped variant=flipScreenDoubleBufferingPerf CSR=%08lx it=%d\n", *GS_CSR, ath_poll_it);
+			fflush(stdout);
+		} else {
+			GS_SETREG_CSR_FINISH(1);
+		}
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
@@ -935,10 +953,19 @@ static void flipScreenDoubleBufferingNoVSync()
 
 	owl_flush_packet();
 
-	if(!gsGlobal->FirstFrame)
-		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+	if (!gsGlobal->FirstFrame) {
+		int ath_poll_it = 0;
+		int ath_timed_out = 0;
+		while (!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000) { ath_timed_out = 1; break; }
+		}
+		if (ath_timed_out) {
+			printf("[ATHENA] FINISH-TIMEOUT escaped variant=flipScreenDoubleBufferingNoVSync CSR=%08lx it=%d\n", *GS_CSR, ath_poll_it);
+			fflush(stdout);
+		} else {
+			GS_SETREG_CSR_FINISH(1);
+		}
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
@@ -959,10 +986,19 @@ static void flipScreenDoubleBufferingPerfNoVSync()
 
 	owl_flush_packet();
 
-	if(!gsGlobal->FirstFrame)
-		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+	if (!gsGlobal->FirstFrame) {
+		int ath_poll_it = 0;
+		int ath_timed_out = 0;
+		while (!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000) { ath_timed_out = 1; break; }
+		}
+		if (ath_timed_out) {
+			printf("[ATHENA] FINISH-TIMEOUT escaped variant=flipScreenDoubleBufferingPerfNoVSync CSR=%08lx it=%d\n", *GS_CSR, ath_poll_it);
+			fflush(stdout);
+		} else {
+			GS_SETREG_CSR_FINISH(1);
+		}
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
