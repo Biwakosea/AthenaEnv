@@ -716,7 +716,7 @@ static const char *diag_phase = "BOOT";
 static void diag_state(const char *tag)
 {
 	owl_controller *oc = owl_get_controller();
-	unsigned long csr = GS_CSR;
+	unsigned long csr = *GS_CSR;
 	int imr = (int)GsGetIMR();
 
 	DIAG("%s ph=%s sw=%d seq=%d since=%d TO=%d FF=%d AB=%d DB=%d PC=%d Mode=%d %dx%d CSR=%08lx FIN=%d VSF=%d IMR=%04x VSmsk=%d oc.ch=%d oc.alloc=%d oc.ctx=%d flip=%p\n",
