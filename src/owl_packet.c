@@ -26,7 +26,8 @@ void owl_flush_packet() {
 
     owl_add_end_tag(&internal_packet, 0);
 
-    dmaKit_wait(controller.channel, 0);
+    dmaKit_wait(DMA_CHANNEL_GIF, 0);
+    dmaKit_wait(DMA_CHANNEL_VIF1, 0);
 
 	dmaKit_send_chain_ucab(controller.channel, (void *)((uint32_t)(controller.base + (controller.context? controller.size : 0))));
 
