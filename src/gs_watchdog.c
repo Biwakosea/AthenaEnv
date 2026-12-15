@@ -27,6 +27,7 @@
 #include "gs_watchdog.h"
 
 extern void sio_printf(const char *fmt, ...);
+extern int DelayThread(unsigned int usec);
 
 /* Mirror every line to stdout as well as SIO: sio_putsn() goes to
  * the hardware serial port, which the host listen log does not
@@ -259,15 +260,21 @@ void gs_watchdog_start(void *gs_global)
 
     memset(&st, 0, sizeof(st));
     ReferThreadStatus(main_tid, &st);
-    if (st.stack_size != 0)
-        main_prio = (int)st.priority;
+    if (st.stack_size != 0) {
+        main_prio = (int)st.current_priority;
+        if (main_prio == 0)
+            main_prio = (int)st.initial_priority;
+        if (main_prio == 0)
+            main_prio = 16;
+    }
 
     wd_prio = main_prio - 1;
     if (wd_prio < 1)
         wd_prio = 1;
 
-    GSWD_PRINT("[GSWD] start main_tid=%d main_prio=%d watchdog_prio=%d read_csr=%d\n",
-               main_tid, main_prio, wd_prio, GSWD_READ_CSR);
+    GSWD_PRINT("[GSWD] start main_tid=%d main_prio=%d init_prio=%d cur_prio=%d watchdog_prio=%d read_csr=%d\n",
+               main_tid, main_prio, (int)st.initial_priority,
+               (int)st.current_priority, wd_prio, GSWD_READ_CSR);
 
     tid = create_task("gs_watchdog", (void *)gs_watchdog_thread, 8192, wd_prio);
     if (tid < 0) {
