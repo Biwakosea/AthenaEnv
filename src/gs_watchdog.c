@@ -26,17 +26,16 @@
 #include "ps2regs.h"
 #include "gs_watchdog.h"
 
-extern void sio_printf(const char *fmt, ...);
 extern int DelayThread(unsigned int usec);
 
-/* Mirror every line to stdout as well as SIO: sio_putsn() goes to
- * the hardware serial port, which the host listen log does not
- * capture, while printf() is forwarded by ps2link (proven by the
- * previous [DIAG] builds). */
+/* Output via printf()+fflush(stdout): on this build config
+ * (EE_SIO=0) sio_printf()/sioprintf.o is not linked, and direct
+ * SIO output would not reach the host listen log anyway, while
+ * printf() is forwarded by ps2link (proven by the previous
+ * [DIAG] builds). dbgprintf is not used. */
 #define GSWD_PRINT(...) do { \
     printf(__VA_ARGS__); \
     fflush(stdout); \
-    sio_printf(__VA_ARGS__); \
 } while (0)
 
 /* Control variant: set to 0 to skip the GS_CSR reads only
