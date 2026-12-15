@@ -55,6 +55,14 @@ owl_packet* async_upload_packet = NULL;
 
 owl_qword async_upload_packet_buffer[owl_packet_size(MAX_TEXTURE_PACKET_SIZE)] qw_aligned;
 
+/* Uploads popped by the VIF1 interrupt handler are deferred to the main
+ * thread (texture_manager_process_pending_uploads) so that the interrupt
+ * handler never sends packets itself. */
+#define TEXTURE_PENDING_UPLOAD_COUNT 16
+
+static GSSURFACE *ath_pending_uploads[TEXTURE_PENDING_UPLOAD_COUNT];
+static volatile int ath_pending_upload_count = 0;
+
 static inline unsigned int align_to_page(unsigned int addr) {
 	return (addr + 8191) & ~8191;
 }
@@ -177,37 +185,9 @@ int upload_texture_handler(int cause) {
 			GSSURFACE *tex = texture_upload_queue[tex_id];
 			texture_upload_queue[tex_id] = NULL;
 
-			
-
-			if ((tex->VramClut & TRANSFER_REQUEST_MASK) == TRANSFER_REQUEST_MASK) {
-				tex->VramClut &= ~TRANSFER_REQUEST_MASK;
-
-				if (tex->PSM == GS_PSM_T8) {
-					texture_send(tex->Clut, 16, 16, tex->VramClut, tex->ClutPSM, 1, GS_CLUT_PALLETE);
-
-				} else if (tex->PSM == GS_PSM_T4) {
-					texture_send(tex->Clut, 8,  2, tex->VramClut, tex->ClutPSM, 1, GS_CLUT_PALLETE);
-				}
+			if (ath_pending_upload_count < TEXTURE_PENDING_UPLOAD_COUNT) {
+				ath_pending_uploads[ath_pending_upload_count++] = tex;
 			}
-
-			if ((tex->Vram & TRANSFER_REQUEST_MASK) == TRANSFER_REQUEST_MASK) {
-				tex->Vram &= ~TRANSFER_REQUEST_MASK;
-
-				athena_calculate_tbw(tex);
-				
-				// Select upload function based on data format
-				if (tex->Macroblock) {
-					texture_send_macroblock(tex->Mem, tex->Width, tex->Height, tex->Vram, tex->PSM, tex->TBW);
-				} else {
-					texture_send(tex->Mem, tex->Width, tex->Height, tex->Vram, tex->PSM, tex->TBW, (tex->Clut ? GS_CLUT_TEXTURE : GS_CLUT_NONE));
-				}
-			}
-
-			owl_add_end_tag(async_upload_packet, 2);
-			owl_add_tag(async_upload_packet, GIF_AD, GIFTAG(1, 1, 0, 0, 0, 1));
-			owl_add_tag(async_upload_packet, GS_TEXFLUSH, 0);
-
-			owl_send_packet(async_upload_packet);
 		}
 
 		VIF1_FBRST->STC = true;
@@ -215,6 +195,69 @@ int upload_texture_handler(int cause) {
 
 	ExitHandler();	
 	return 0;
+}
+
+/* Main-thread side of deferred texture uploads: builds and sends the
+ * async packets that upload_texture_handler used to send from interrupt
+ * context. Called from the head of owl_flush_packet(). */
+void texture_manager_process_pending_uploads(void)
+{
+	int ath_pending_snapshot;
+	int ath_i;
+
+	if (ath_pending_upload_count == 0) {
+		return;
+	}
+
+	dmaKit_wait(DMA_CHANNEL_GIF, 0);
+
+	ath_pending_snapshot = ath_pending_upload_count;
+
+	for (ath_i = 0; ath_i < ath_pending_snapshot; ath_i++) {
+		GSSURFACE *tex = ath_pending_uploads[ath_i];
+
+		if ((tex->VramClut & TRANSFER_REQUEST_MASK) == TRANSFER_REQUEST_MASK) {
+			tex->VramClut &= ~TRANSFER_REQUEST_MASK;
+
+			if (tex->PSM == GS_PSM_T8) {
+				texture_send(tex->Clut, 16, 16, tex->VramClut, tex->ClutPSM, 1, GS_CLUT_PALLETE);
+
+			} else if (tex->PSM == GS_PSM_T4) {
+				texture_send(tex->Clut, 8,  2, tex->VramClut, tex->ClutPSM, 1, GS_CLUT_PALLETE);
+			}
+		}
+
+		if ((tex->Vram & TRANSFER_REQUEST_MASK) == TRANSFER_REQUEST_MASK) {
+			tex->Vram &= ~TRANSFER_REQUEST_MASK;
+
+			athena_calculate_tbw(tex);
+
+			// Select upload function based on data format
+			if (tex->Macroblock) {
+				texture_send_macroblock(tex->Mem, tex->Width, tex->Height, tex->Vram, tex->PSM, tex->TBW);
+			} else {
+				texture_send(tex->Mem, tex->Width, tex->Height, tex->Vram, tex->PSM, tex->TBW, (tex->Clut ? GS_CLUT_TEXTURE : GS_CLUT_NONE));
+			}
+		}
+
+		owl_add_end_tag(async_upload_packet, 2);
+		owl_add_tag(async_upload_packet, GIF_AD, GIFTAG(1, 1, 0, 0, 0, 1));
+		owl_add_tag(async_upload_packet, GS_TEXFLUSH, 0);
+
+		owl_send_packet(async_upload_packet);
+	}
+
+	DIntr();
+	{
+		int ath_remaining = ath_pending_upload_count - ath_pending_snapshot;
+
+		if (ath_remaining > 0) {
+			memmove(ath_pending_uploads, ath_pending_uploads + ath_pending_snapshot, ath_remaining * sizeof(GSSURFACE *));
+		}
+
+		ath_pending_upload_count = ath_remaining;
+	}
+	EIntr();
 }
 
 #define VIF0_ERR        ((uint32_t *)(0x10003820))

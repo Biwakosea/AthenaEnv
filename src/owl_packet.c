@@ -1,4 +1,5 @@
 #include <owl_packet.h>
+#include <texture_manager.h>
 #include <debug.h>
 #include <stdlib.h>
 
@@ -20,6 +21,8 @@ void owl_init(void *ptr, size_t size) {
 }
 
 void owl_flush_packet() {
+    texture_manager_process_pending_uploads();
+
     if (controller.alloc == 0) {
         return;
     }

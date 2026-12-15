@@ -28,6 +28,9 @@ void texture_upload(GSCONTEXT *gsGlobal, GSSURFACE *Texture);
 /// Initialize the texture manager
 void texture_manager_init(GSCONTEXT *gsGlobal);
 
+/// Send deferred async texture uploads (called from owl_flush_packet).
+void texture_manager_process_pending_uploads(void);
+
 /// Bind a texture to VRAM, will automatically transfer the texture.
 int texture_manager_bind(GSCONTEXT *gsGlobal, GSSURFACE *tex, bool async);
 
