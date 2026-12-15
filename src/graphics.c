@@ -1505,6 +1505,10 @@ void setVideoMode(s16 mode, int width, int height, int psm, s16 interlace, s16 f
 	dbgprintf("\nGraphics: created video surface of (%d, %d)\n",
 		gsGlobal->Width, gsGlobal->Height);
 
+	owl_flush_packet();
+	dmaKit_wait(DMA_CHANNEL_GIF, 0);
+	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
+
 	texture_manager_init(gsGlobal);
 
 	setup_buffer_textures();
