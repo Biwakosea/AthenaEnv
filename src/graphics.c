@@ -834,6 +834,9 @@ static void flipScreenSingleBufferingPerf()
 	processFrameCounter();
 }
 
+/* Discrimination V4c: alignment-only shift of the flip functions (diagnostic, DO NOT SHIP). */
+__asm__(".space 32");
+
 static void flipScreenDoubleBuffering()
 {	
 	dmaKit_wait(DMA_CHANNEL_GIF, 0);
