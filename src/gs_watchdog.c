@@ -1,5 +1,11 @@
 /* DIAGNOSTIC ONLY - DO NOT SHIP.
  *
+ * Trigger hash is intentionally restricted to the core tuple
+ * (GS_CSR, GsGetIMR(), D1_CHCR/D2_CHCR, owl channel/alloc/context,
+ * FirstFrame/ActiveBuffer/DoubleBuffering, VIF1_MARK) so volatile
+ * sampled fields (packet words, texture queue) that keep changing
+ * via interrupt handlers cannot suppress the freeze dump.
+ *
  * GS watchdog sampler (enhanced) for investigating the
  * post-setVideoMode double-buffer flip freeze. A high-priority
  * thread samples read-only state (GS_CSR/GS_IMR, owl queue
@@ -101,41 +107,20 @@ static unsigned int gswd_hash(const gs_sample_t *s)
     unsigned int n = 0;
     unsigned int i;
 
+    /* Core tuple only (see header comment): all other sampled
+     * fields are still recorded and dumped, just not hashed. */
     fields[n++] = (unsigned int)(s->csr & 0xffffffffULL);
     fields[n++] = (unsigned int)(s->csr >> 32);
     fields[n++] = s->imr;
+    fields[n++] = s->d1_chcr;
+    fields[n++] = s->d2_chcr;
     fields[n++] = s->owl_channel;
     fields[n++] = s->owl_alloc;
     fields[n++] = s->owl_context;
-    fields[n++] = s->owl_base;
-    fields[n++] = s->owl_size;
-    fields[n++] = s->owl_ptr_off;
-    for (i = 0; i < 4; i++) {
-        fields[n++] = (unsigned int)(s->pkt[i] & 0xffffffffULL);
-        fields[n++] = (unsigned int)(s->pkt[i] >> 32);
-    }
     fields[n++] = s->first_frame;
     fields[n++] = s->active_buffer;
     fields[n++] = s->double_buffering;
-    fields[n++] = s->mode;
-    fields[n++] = s->width;
-    fields[n++] = s->height;
-    fields[n++] = s->psm;
-    fields[n++] = s->d1_chcr;
-    fields[n++] = s->d1_madr;
-    fields[n++] = s->d1_tadr;
-    fields[n++] = s->d1_asr0;
-    fields[n++] = s->d1_asr1;
-    fields[n++] = s->d2_chcr;
-    fields[n++] = s->d2_madr;
-    fields[n++] = s->d2_tadr;
-    fields[n++] = s->d2_asr0;
-    fields[n++] = s->d2_asr1;
-    fields[n++] = s->d_stat;
     fields[n++] = s->vif1_mark;
-    fields[n++] = s->tex_qtop;
-    fields[n++] = s->tex_upcount;
-    fields[n++] = s->tex_q0;
 
     for (i = 0; i < n; i++) {
         h ^= (unsigned long long)(fields[i] & 0xffu);
