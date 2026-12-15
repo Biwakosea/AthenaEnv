@@ -848,7 +848,10 @@ static void flipScreenDoubleBuffering()
 	sync_screen(gsGlobal);
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		int ath_poll_it = 0;
+		while(!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000000) break;
+		}
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -874,7 +877,10 @@ static void flipScreenDoubleBufferingPerf()
 	owl_flush_packet();
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		int ath_poll_it = 0;
+		while(!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000000) break;
+		}
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -936,7 +942,10 @@ static void flipScreenDoubleBufferingNoVSync()
 	owl_flush_packet();
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		int ath_poll_it = 0;
+		while(!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000000) break;
+		}
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -960,7 +969,10 @@ static void flipScreenDoubleBufferingPerfNoVSync()
 	owl_flush_packet();
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		int ath_poll_it = 0;
+		while(!(GS_CSR_FINISH)) {
+			if (++ath_poll_it >= 1000000000) break;
+		}
 		GS_SETREG_CSR_FINISH(1);
 	}
 
