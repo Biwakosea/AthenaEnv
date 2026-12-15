@@ -847,10 +847,10 @@ static void flipScreenDoubleBuffering()
 
 	sync_screen(gsGlobal);
 
-	if(!gsGlobal->FirstFrame)
+	if(!gsGlobal->FirstFrame) {
 		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+		GS_SETREG_CSR_FINISH(1);
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
@@ -873,10 +873,10 @@ static void flipScreenDoubleBufferingPerf()
 
 	owl_flush_packet();
 
-	if(!gsGlobal->FirstFrame)
+	if(!gsGlobal->FirstFrame) {
 		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+		GS_SETREG_CSR_FINISH(1);
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
@@ -935,10 +935,10 @@ static void flipScreenDoubleBufferingNoVSync()
 
 	owl_flush_packet();
 
-	if(!gsGlobal->FirstFrame)
+	if(!gsGlobal->FirstFrame) {
 		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+		GS_SETREG_CSR_FINISH(1);
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
@@ -959,10 +959,10 @@ static void flipScreenDoubleBufferingPerfNoVSync()
 
 	owl_flush_packet();
 
-	if(!gsGlobal->FirstFrame)
+	if(!gsGlobal->FirstFrame) {
 		while(!(GS_CSR_FINISH));
-
-	GS_SETREG_CSR_FINISH(1);
+		GS_SETREG_CSR_FINISH(1);
+	}
 
 	gsGlobal->FirstFrame = GS_SETTING_OFF;
 
