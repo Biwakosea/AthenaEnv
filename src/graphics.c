@@ -20,6 +20,7 @@
 #include <rom0_info.h>
 
 #include <texture_manager.h>
+#include <gs_watchdog.h>
 
 static const u64 BLACK_RGBAQ   = GS_SETREG_RGBAQ(0x00,0x00,0x00,0x80,0x00);
 
@@ -1590,6 +1591,10 @@ void init_graphics() {
     	clearScreen(BLACK_RGBAQ);	
 		flipScreen();
 	}
+
+	/* DIAGNOSTIC ONLY - DO NOT SHIP: start GS watchdog sampler
+	 * (read-only; see gs_watchdog.c). */
+	gs_watchdog_start(gsGlobal);
 }
 
 void graphicWaitVblankStart(){
