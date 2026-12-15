@@ -834,6 +834,9 @@ static void flipScreenSingleBufferingPerf()
 	processFrameCounter();
 }
 
+/* Discrimination V4b sink: forces the ALU delay chain to remain in generated code. */
+static volatile unsigned int ath_alu_sink;
+
 static void flipScreenDoubleBuffering()
 {	
 	dmaKit_wait(DMA_CHANNEL_GIF, 0);
@@ -852,9 +855,8 @@ static void flipScreenDoubleBuffering()
 		while(!(GS_CSR_FINISH)) {
 			ath_alu = ath_alu + 1;
 			ath_alu = ath_alu + ath_alu;
+			ath_alu_sink = ath_alu;
 		}
-		if (ath_alu == 1234567U)
-			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -884,9 +886,8 @@ static void flipScreenDoubleBufferingPerf()
 		while(!(GS_CSR_FINISH)) {
 			ath_alu = ath_alu + 1;
 			ath_alu = ath_alu + ath_alu;
+			ath_alu_sink = ath_alu;
 		}
-		if (ath_alu == 1234567U)
-			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -952,9 +953,8 @@ static void flipScreenDoubleBufferingNoVSync()
 		while(!(GS_CSR_FINISH)) {
 			ath_alu = ath_alu + 1;
 			ath_alu = ath_alu + ath_alu;
+			ath_alu_sink = ath_alu;
 		}
-		if (ath_alu == 1234567U)
-			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -982,9 +982,8 @@ static void flipScreenDoubleBufferingPerfNoVSync()
 		while(!(GS_CSR_FINISH)) {
 			ath_alu = ath_alu + 1;
 			ath_alu = ath_alu + ath_alu;
+			ath_alu_sink = ath_alu;
 		}
-		if (ath_alu == 1234567U)
-			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
