@@ -46,9 +46,12 @@ struct SVramBlock {
 static struct SVramBlock * __head = NULL;
 static int texture_upload_callback_id = -1;
 
-static int texture_upload_queue_top = 0;
+int texture_upload_queue_top = 0;
 
 GSSURFACE *texture_upload_queue[TEXTURE_UPLOAD_QUEUE_SIZE] = { NULL };
+
+/* DIAGNOSTIC ONLY (gs_watchdog): upload handler invocation count. */
+unsigned int texture_upload_count = 0;
 
 owl_packet* async_upload_packet = NULL;
 
@@ -164,7 +167,8 @@ void texture_send_macroblock(u32 *mem, int width, int height, u32 tbp, u32 psm, 
 	}
 }
 
-int upload_texture_handler(int cause) { 
+int upload_texture_handler(int cause) {
+	texture_upload_count++; /* DIAGNOSTIC ONLY (gs_watchdog) */
 	DIntr();
 
 	if (cause == INTC_VIF1) {
