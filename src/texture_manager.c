@@ -12,6 +12,7 @@
 //
 
 #include <stdio.h>
+#include <string.h>
 #include <malloc.h>
 #include <kernel.h>
 
@@ -172,7 +173,7 @@ int upload_texture_handler(int cause) {
 
 		*VIF1_MARK = VIF1_MARK_CLEAN;
 
-		if (texture_upload_queue[tex_id]) {
+		if ((tex_id < TEXTURE_UPLOAD_QUEUE_SIZE) && texture_upload_queue[tex_id]) {
 			GSSURFACE *tex = texture_upload_queue[tex_id];
 			texture_upload_queue[tex_id] = NULL;
 
@@ -476,9 +477,21 @@ _blockAlloc(unsigned int size, bool page_aligned)
 //---------------------------------------------------------------------------
 void texture_manager_init(GSCONTEXT *gsGlobal)
 {
-	struct SVramBlock * block = __head;
+	struct SVramBlock * block;
+	struct SVramBlock * old_block = __head;
+
+	// Release VRAM references held by textures bound to the old blocks,
+	// otherwise they keep pointing into the re-initialized VRAM space
+	while(old_block != NULL) {
+		if (old_block->tex != NULL) {
+			old_block->tex->Vram = 0;
+			old_block->tex->VramClut = 0;
+		}
+		old_block = old_block->pNext;
+	}
 
 	// Delete all blocks (if present)
+	block = __head;
 	while(block != NULL)
 		block = _blockRemove(block);
 
@@ -486,6 +499,11 @@ void texture_manager_init(GSCONTEXT *gsGlobal)
 	__head = _blockCreate(0, 4*1024*1024);
 
 	*VIF1_MARK = VIF1_MARK_CLEAN;
+
+	DIntr();
+	memset(texture_upload_queue, 0, sizeof(texture_upload_queue));
+	texture_upload_queue_top = 0;
+	EIntr();
 
 	if (texture_upload_callback_id == -1) {
 		add_texture_upload_handler(upload_texture_handler);
