@@ -848,7 +848,13 @@ static void flipScreenDoubleBuffering()
 	sync_screen(gsGlobal);
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		unsigned int ath_alu = 0;
+		while(!(GS_CSR_FINISH)) {
+			ath_alu = ath_alu + 1;
+			ath_alu = ath_alu + ath_alu;
+		}
+		if (ath_alu == 1234567U)
+			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -874,7 +880,13 @@ static void flipScreenDoubleBufferingPerf()
 	owl_flush_packet();
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		unsigned int ath_alu = 0;
+		while(!(GS_CSR_FINISH)) {
+			ath_alu = ath_alu + 1;
+			ath_alu = ath_alu + ath_alu;
+		}
+		if (ath_alu == 1234567U)
+			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -936,7 +948,13 @@ static void flipScreenDoubleBufferingNoVSync()
 	owl_flush_packet();
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		unsigned int ath_alu = 0;
+		while(!(GS_CSR_FINISH)) {
+			ath_alu = ath_alu + 1;
+			ath_alu = ath_alu + ath_alu;
+		}
+		if (ath_alu == 1234567U)
+			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
@@ -960,7 +978,13 @@ static void flipScreenDoubleBufferingPerfNoVSync()
 	owl_flush_packet();
 
 	if(!gsGlobal->FirstFrame) {
-		while(!(GS_CSR_FINISH));
+		unsigned int ath_alu = 0;
+		while(!(GS_CSR_FINISH)) {
+			ath_alu = ath_alu + 1;
+			ath_alu = ath_alu + ath_alu;
+		}
+		if (ath_alu == 1234567U)
+			GS_SETREG_CSR_FINISH(1);
 		GS_SETREG_CSR_FINISH(1);
 	}
 
