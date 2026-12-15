@@ -177,6 +177,8 @@ int upload_texture_handler(int cause) {
 			GSSURFACE *tex = texture_upload_queue[tex_id];
 			texture_upload_queue[tex_id] = NULL;
 
+			dmaKit_wait(DMA_CHANNEL_GIF, 0);
+
 			
 
 			if ((tex->VramClut & TRANSFER_REQUEST_MASK) == TRANSFER_REQUEST_MASK) {

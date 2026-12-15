@@ -836,8 +836,8 @@ static void flipScreenSingleBufferingPerf()
 
 static void flipScreenDoubleBuffering()
 {	
-	dmaKit_wait(DMA_CHANNEL_GIF, 0);
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
+	dmaKit_wait(DMA_CHANNEL_GIF, 0);
 
 	owl_flush_packet();
 
@@ -864,8 +864,8 @@ static void flipScreenDoubleBufferingPerf()
 {	
 	sync_screen(gsGlobal);
 
-	dmaKit_wait(DMA_CHANNEL_GIF, 0);
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
+	dmaKit_wait(DMA_CHANNEL_GIF, 0);
 
 	owl_flush_packet();
 
@@ -950,8 +950,8 @@ static void flipScreenDoubleBufferingNoVSync()
 
 static void flipScreenDoubleBufferingPerfNoVSync()
 {	
-	dmaKit_wait(DMA_CHANNEL_GIF, 0);
 	dmaKit_wait(DMA_CHANNEL_VIF1, 0);
+	dmaKit_wait(DMA_CHANNEL_GIF, 0);
 
 	owl_flush_packet();
 

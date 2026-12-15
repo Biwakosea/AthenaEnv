@@ -28,7 +28,9 @@ void owl_flush_packet() {
 
     dmaKit_wait(controller.channel, 0);
 
+    DIntr();
 	dmaKit_send_chain_ucab(controller.channel, (void *)((uint32_t)(controller.base + (controller.context? controller.size : 0))));
+    EIntr();
 
     controller.context = (!controller.context); 
 
